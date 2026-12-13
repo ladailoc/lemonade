@@ -153,7 +153,7 @@ export function ContactClient() {
                     setFullName(e.target.value);
                     if (fieldErrors.fullName) setFieldErrors((f) => ({ ...f, fullName: "" }));
                   }}
-                  placeholder="Nguyễn Minh Thư"
+                  placeholder="Nguyễn Văn A"
                   className={`w-full h-12 rounded-lg px-3.5 text-sm border ${
                     fieldErrors.fullName ? "border-[#A62B2B] bg-[#FCECEC]" : "border-[#D8C3AE]"
                   }`}
@@ -177,7 +177,7 @@ export function ContactClient() {
                     setContactInfo(e.target.value);
                     if (fieldErrors.contactInfo) setFieldErrors((f) => ({ ...f, contactInfo: "" }));
                   }}
-                  placeholder="email@example.com hoặc 0912345678"
+                  placeholder="nguyenvana@example.com hoặc 0912345678"
                   className={`w-full h-12 rounded-lg px-3.5 text-sm border ${
                     fieldErrors.contactInfo ? "border-[#A62B2B] bg-[#FCECEC]" : "border-[#D8C3AE]"
                   }`}

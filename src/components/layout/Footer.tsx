@@ -36,13 +36,13 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-[#EBDCCB]">
               <li>
-                <Link href="/products" className="hover:text-[#F5D78E] transition-colors">
-                  Tất cả sản phẩm
+                <Link href="/about" className="hover:text-[#F5D78E] transition-colors">
+                  Câu chuyện LEMONADE.
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-[#F5D78E] transition-colors">
-                  Câu chuyện LEMONADE.
+                <Link href="/products" className="hover:text-[#F5D78E] transition-colors">
+                  Tất cả sản phẩm
                 </Link>
               </li>
               <li>

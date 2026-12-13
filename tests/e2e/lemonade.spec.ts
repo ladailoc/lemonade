@@ -356,7 +356,7 @@ test.describe("LEMONADE E2E Functional, Commerce & Security Flows", () => {
 
     // TC15: Inline validation on invalid inputs
     await page.locator("#checkout-customerName").fill("A");
-    await page.locator("#checkout-customerPhone").fill("0123456789");
+    await page.locator("#checkout-customerPhone").fill("091234567");
     await page.locator("#checkout-addressDetail").fill("123");
     await page.getByRole("button", { name: "Xác nhận đặt hàng" }).click();
     await expect(page.locator("main")).toContainText("Họ và tên phải có ít nhất 2 ký tự");

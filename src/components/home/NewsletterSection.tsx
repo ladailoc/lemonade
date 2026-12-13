@@ -91,7 +91,7 @@ export function NewsletterSection() {
                   setEmail(e.target.value);
                   if (fieldError) setFieldError(null);
                 }}
-                placeholder="Nhập email của bạn (VD: minhanh@example.com)"
+                placeholder="Nhập email của bạn (VD: nguyenvana@example.com)"
                 aria-invalid={Boolean(fieldError)}
                 className={`w-full h-12 rounded-lg bg-[#FFFFFF] px-4 text-sm text-[#362720] placeholder:text-[#7A655A] border ${
                   fieldError ? "border-[#A62B2B] bg-[#FCECEC]" : "border-[#D8C3AE]"

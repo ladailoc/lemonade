@@ -9,17 +9,20 @@ describe("Vietnamese phone normalization and validation (BR-ORDER-18)", () => {
     expect(normalizeVietnamesePhone("0912 345 678")).toBe("0912345678");
   });
 
-  it("validates valid Vietnamese mobile prefixes (03, 05, 07, 08, 09)", () => {
+  it("validates Vietnamese phone prefixes (mobile, landline, and other valid 10-11 digit numbers)", () => {
     expect(isValidVietnamesePhone("0355608016")).toBe(true);
     expect(isValidVietnamesePhone("+84 912-345.678")).toBe(true);
     expect(isValidVietnamesePhone("0701234567")).toBe(true);
     expect(isValidVietnamesePhone("0812345678")).toBe(true);
     expect(isValidVietnamesePhone("0561234567")).toBe(true);
+    expect(isValidVietnamesePhone("0123456789")).toBe(true);
+    expect(isValidVietnamesePhone("02838123456")).toBe(true);
   });
 
   it("rejects invalid prefixes and wrong lengths", () => {
-    expect(isValidVietnamesePhone("0123456789")).toBe(false);
+    expect(isValidVietnamesePhone("0012345678")).toBe(false);
     expect(isValidVietnamesePhone("091234567")).toBe(false);
+    expect(isValidVietnamesePhone("091234567890")).toBe(false);
     expect(isValidVietnamesePhone("abc")).toBe(false);
   });
 });

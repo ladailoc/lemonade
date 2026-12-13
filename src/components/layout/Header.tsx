@@ -9,8 +9,8 @@ import type { CategoryItem } from "@/types/api";
 import { MobileNavDrawer } from "./MobileNavDrawer";
 
 const DESKTOP_NAV = [
-  { href: "/products", label: "Sản phẩm" },
   { href: "/about", label: "Giới thiệu" },
+  { href: "/products", label: "Sản phẩm" },
   { href: "/blog", label: "Blog" },
   { href: "/track-order", label: "Tra cứu đơn" },
   { href: "/contact", label: "Liên hệ" },

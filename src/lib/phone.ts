@@ -1,4 +1,4 @@
-const VN_PHONE_REGEX = /^0(3|5|7|8|9)[0-9]{8}$/;
+const VN_PHONE_REGEX = /^0[1-9][0-9]{8,9}$/;
 
 /**
  * Normalize Vietnamese mobile phone numbers per BR-ORDER-18:
@@ -17,7 +17,7 @@ export function normalizeVietnamesePhone(raw: string): string {
 }
 
 /**
- * Validate normalized Vietnamese mobile phone against ^0(3|5|7|8|9)[0-9]{8}$.
+ * Validate normalized Vietnamese phone number against ^0[1-9][0-9]{8,9}$.
  */
 export function isValidVietnamesePhone(raw: string): boolean {
   const normalized = normalizeVietnamesePhone(raw);

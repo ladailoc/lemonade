@@ -60,12 +60,12 @@ export function MobileNavDrawer({
 
   const navLinks = [
     { href: "/", label: "Trang chủ" },
+    { href: "/about", label: "Giới thiệu" },
     { href: "/products", label: "Tất cả sản phẩm" },
     ...categories.map((cat) => ({
       href: `/products/category/${cat.slug}`,
       label: cat.name,
     })),
-    { href: "/about", label: "Giới thiệu" },
     { href: "/blog", label: "Blog làm đẹp" },
     { href: "/track-order", label: "Tra cứu đơn hàng" },
     { href: "/contact", label: "Liên hệ" },

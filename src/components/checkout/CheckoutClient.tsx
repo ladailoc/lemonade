@@ -408,7 +408,7 @@ export function CheckoutClient() {
                     regenerateIdempotencyOnChange();
                     if (fieldErrors.customerName) setFieldErrors((f) => ({ ...f, customerName: "" }));
                   }}
-                  placeholder="Nguyễn Minh Thư"
+                  placeholder="Nguyễn Văn A"
                   className={`w-full h-12 rounded-lg px-3.5 text-sm border ${
                     fieldErrors.customerName
                       ? "border-[#A62B2B] bg-[#FCECEC]"
@@ -448,11 +448,7 @@ export function CheckoutClient() {
                     <p role="alert" className="mt-1 text-xs text-[#A62B2B] font-medium">
                       {fieldErrors.customerPhone}
                     </p>
-                  ) : (
-                    <p className="mt-1 text-xs text-[#5F4B41]">
-                      Hỗ trợ đầu số 03/05/07/08/09 hoặc +84.
-                    </p>
-                  )}
+                  ) : null}
                 </div>
 
                 <div>
@@ -468,7 +464,7 @@ export function CheckoutClient() {
                       regenerateIdempotencyOnChange();
                       if (fieldErrors.customerEmail) setFieldErrors((f) => ({ ...f, customerEmail: "" }));
                     }}
-                    placeholder="minhthu@example.com"
+                    placeholder="nguyenvana@example.com"
                     className={`w-full h-12 rounded-lg px-3.5 text-sm border ${
                       fieldErrors.customerEmail
                         ? "border-[#A62B2B] bg-[#FCECEC]"

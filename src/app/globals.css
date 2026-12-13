@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #FFF8EF;
+  --color-white: #FFFFFF;
+  --color-butter: #F5D78E;
+  --color-peach: #F5B8A6;
+  --color-terracotta: #C98064;
+  --color-terracotta-text: #9A5138;
+  --color-espresso: #362720;
+  --color-espresso-soft: #5F4B41;
+  --color-surface-warm: #FAF1E4;
+  --color-border-hairline: #E8D9C8;
+  --color-cream-soft: #EBDCCB;
+
+  --color-success: #1E6B47;
+  --color-success-bg: #EAF5EE;
+  --color-success-border: #A9D7BF;
+  --color-warning: #8C530A;
+  --color-warning-bg: #FDF3DF;
+  --color-warning-border: #E9C47A;
+  --color-error: #A62B2B;
+  --color-error-bg: #FCECEC;
+  --color-error-border: #E8ACAC;
+  --color-info: #22577A;
+  --color-info-bg: #EBF4FA;
+  --color-info-border: #A6CBE3;
+
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-be-vietnam), system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --ease-lemonade: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow-sm: 0 2px 8px rgba(54, 39, 32, 0.06);
+  --shadow-md: 0 8px 24px rgba(54, 39, 32, 0.10);
+  --shadow-lg: 0 16px 40px rgba(54, 39, 32, 0.16);
+}
+
+html {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #FFF8EF;
+  color: #362720;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.prose-measure {
+  max-width: 62ch;
+}
+
+.break-anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* Focus indicators for WCAG 2.1 AA */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #362720;
+  outline-offset: 2px;
+}
+
+.dark-surface :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #F5D78E;
+  outline-offset: 2px;
+}
+
+/* Editorial scroll reveal */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 420ms var(--ease-lemonade),
+    transform 420ms var(--ease-lemonade);
+}
+
+[data-reveal="visible"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition:
+      transform 180ms var(--ease-lemonade),
+      box-shadow 180ms var(--ease-lemonade);
+  }
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+/* Mandatory reduced-motion rule */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

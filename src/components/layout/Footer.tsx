@@ -144,10 +144,7 @@ export function Footer() {
                 <span className="text-[#F5D78E] font-semibold tabular-nums">
                   {member.order}.
                 </span>
-                <span className={member.role === "Nhóm trưởng" ? "text-[#FFF8EF] font-semibold" : ""}>
-                  {member.name}
-                  {member.role === "Nhóm trưởng" ? " (Nhóm trưởng)" : ""}
-                </span>
+                <span>{member.name}</span>
               </li>
             ))}
           </ol>

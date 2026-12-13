@@ -127,7 +127,7 @@ test.describe("LEMONADE E2E Functional, Commerce & Security Flows", () => {
     );
 
     const expectedMembers = [
-      "Hà Thị Bảo (Nhóm trưởng)",
+      "Hà Thị Bảo",
       "Võ Thị Ngọc Bích",
       "Nguyễn Vũ Hùng",
       "Đào Duy Thùy Hương",

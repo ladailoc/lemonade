@@ -198,157 +198,206 @@ export function CatalogExplorer({
     };
   }, [drawerOpen]);
 
-  const filterFormBody = (
-    <form onSubmit={applyFilters} className="space-y-6">
-      {!lockedCategorySlug ? (
-        <div>
-          <h3 className="font-sans text-sm font-semibold text-[#362720] mb-3">
-            Danh mục sản phẩm
-          </h3>
-          <div className="space-y-2">
-            <label className="flex items-center gap-2.5 text-sm cursor-pointer min-h-[36px]">
-              <input
-                type="radio"
-                name="category-filter"
-                checked={selectedCategory === ""}
-                onChange={() => setSelectedCategory("")}
-                className="accent-[#362720] w-4 h-4"
-              />
-              <span>Tất cả danh mục</span>
-            </label>
-            {categories.map((cat) => (
-              <label
-                key={cat.id}
-                className="flex items-center justify-between gap-2 text-sm cursor-pointer min-h-[36px]"
-              >
-                <span className="flex items-center gap-2.5">
-                  <input
-                    type="radio"
-                    name="category-filter"
-                    checked={selectedCategory === cat.slug}
-                    onChange={() => setSelectedCategory(cat.slug)}
-                    className="accent-[#362720] w-4 h-4"
-                  />
-                  <span>{cat.name}</span>
-                </span>
-                <span className="text-xs text-[#5F4B41] tabular-nums">
-                  ({cat.activeProductCount})
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-      ) : null}
+  const renderFilterForm = (variant: "sidebar" | "drawer") => {
+    const isSidebar = variant === "sidebar";
+    const minPriceId = isSidebar ? "filter-min-price" : "drawer-filter-min-price";
+    const maxPriceId = isSidebar ? "filter-max-price" : "drawer-filter-max-price";
+    const radioName = isSidebar ? "category-filter" : "drawer-category-filter";
 
-      <div className="pt-4 border-t border-[#E8D9C8]">
-        <h3 className="font-sans text-sm font-semibold text-[#362720] mb-3">
-          Khoảng giá (VNĐ)
-        </h3>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="filter-min-price" className="text-xs text-[#5F4B41] block mb-1">
-              Từ
-            </label>
-            <input
-              id="filter-min-price"
-              type="number"
-              min={0}
-              step={1000}
-              value={minPrice}
-              onChange={(e) => {
-                setMinPrice(e.target.value);
-                if (priceError) setPriceError(null);
-              }}
-              placeholder="0"
-              className="w-full h-11 rounded-lg bg-[#FFFFFF] border border-[#D8C3AE] px-2.5 text-sm tabular-nums"
-            />
-          </div>
-          <div>
-            <label htmlFor="filter-max-price" className="text-xs text-[#5F4B41] block mb-1">
-              Đến
-            </label>
-            <input
-              id="filter-max-price"
-              type="number"
-              min={0}
-              step={1000}
-              value={maxPrice}
-              onChange={(e) => {
-                setMaxPrice(e.target.value);
-                if (priceError) setPriceError(null);
-              }}
-              placeholder="500000"
-              className="w-full h-11 rounded-lg bg-[#FFFFFF] border border-[#D8C3AE] px-2.5 text-sm tabular-nums"
-            />
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {QUICK_PRICE_CHIPS.map((chip) => {
-            const active = minPrice === chip.min && maxPrice === chip.max;
-            return (
-              <button
-                key={chip.label}
-                type="button"
-                onClick={() => {
-                  setMinPrice(chip.min);
-                  setMaxPrice(chip.max);
-                  setPriceError(null);
-                }}
-                className={`px-2.5 py-1.5 rounded-full text-xs font-medium border cursor-pointer transition-colors ${
-                  active
-                    ? "bg-[#F5D78E] border-[#C98064] text-[#362720] font-semibold"
-                    : "bg-[#FFFFFF] border-[#E8D9C8] text-[#5F4B41] hover:border-[#362720]"
+    return (
+      <form onSubmit={applyFilters} className="flex flex-col min-h-0 flex-1">
+        <div
+          className={
+            isSidebar
+              ? "flex-1 min-h-0 overflow-y-auto space-y-3.5 pr-0.5"
+              : "flex-1 min-h-0 overflow-y-auto p-5 space-y-5"
+          }
+        >
+          {!lockedCategorySlug ? (
+            <div>
+              <h3
+                className={`font-sans text-sm font-semibold text-[#362720] ${
+                  isSidebar ? "mb-2" : "mb-3"
                 }`}
               >
-                {chip.label}
-              </button>
-            );
-          })}
+                Danh mục sản phẩm
+              </h3>
+              <div className={isSidebar ? "space-y-0.5" : "space-y-2"}>
+                <label
+                  className={`flex items-center gap-2.5 text-sm cursor-pointer ${
+                    isSidebar ? "min-h-[30px]" : "min-h-[36px]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={radioName}
+                    checked={selectedCategory === ""}
+                    onChange={() => setSelectedCategory("")}
+                    className="accent-[#362720] w-4 h-4"
+                  />
+                  <span>Tất cả danh mục</span>
+                </label>
+                {categories.map((cat) => (
+                  <label
+                    key={cat.id}
+                    className={`flex items-center justify-between gap-2 text-sm cursor-pointer ${
+                      isSidebar ? "min-h-[30px]" : "min-h-[36px]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <input
+                        type="radio"
+                        name={radioName}
+                        checked={selectedCategory === cat.slug}
+                        onChange={() => setSelectedCategory(cat.slug)}
+                        className="accent-[#362720] w-4 h-4"
+                      />
+                      <span>{cat.name}</span>
+                    </span>
+                    <span className="text-xs text-[#5F4B41] tabular-nums">
+                      ({cat.activeProductCount})
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className={`${isSidebar ? "pt-3" : "pt-4"} border-t border-[#E8D9C8]`}>
+            <h3
+              className={`font-sans text-sm font-semibold text-[#362720] ${
+                isSidebar ? "mb-2" : "mb-3"
+              }`}
+            >
+              Khoảng giá (VNĐ)
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor={minPriceId} className="text-xs text-[#5F4B41] block mb-1">
+                  Từ
+                </label>
+                <input
+                  id={minPriceId}
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={minPrice}
+                  onChange={(e) => {
+                    setMinPrice(e.target.value);
+                    if (priceError) setPriceError(null);
+                  }}
+                  placeholder="0"
+                  className={`w-full rounded-lg bg-[#FFFFFF] border border-[#D8C3AE] px-2.5 text-sm tabular-nums ${
+                    isSidebar ? "h-9" : "h-10"
+                  }`}
+                />
+              </div>
+              <div>
+                <label htmlFor={maxPriceId} className="text-xs text-[#5F4B41] block mb-1">
+                  Đến
+                </label>
+                <input
+                  id={maxPriceId}
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={maxPrice}
+                  onChange={(e) => {
+                    setMaxPrice(e.target.value);
+                    if (priceError) setPriceError(null);
+                  }}
+                  placeholder="500000"
+                  className={`w-full rounded-lg bg-[#FFFFFF] border border-[#D8C3AE] px-2.5 text-sm tabular-nums ${
+                    isSidebar ? "h-9" : "h-10"
+                  }`}
+                />
+              </div>
+            </div>
+
+            <div className={`${isSidebar ? "mt-2" : "mt-3"} flex flex-wrap gap-1.5`}>
+              {QUICK_PRICE_CHIPS.map((chip) => {
+                const active = minPrice === chip.min && maxPrice === chip.max;
+                return (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => {
+                      setMinPrice(chip.min);
+                      setMaxPrice(chip.max);
+                      setPriceError(null);
+                    }}
+                    className={`${
+                      isSidebar
+                        ? "px-2 py-1 text-[11.5px] leading-tight"
+                        : "px-2.5 py-1.5 text-xs"
+                    } rounded-full font-medium border cursor-pointer transition-colors ${
+                      active
+                        ? "bg-[#F5D78E] border-[#C98064] text-[#362720] font-semibold"
+                        : "bg-[#FFFFFF] border-[#E8D9C8] text-[#5F4B41] hover:border-[#362720]"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {priceError ? (
+              <p role="alert" className="mt-2 text-xs text-[#A62B2B] font-medium">
+                {priceError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className={`${isSidebar ? "pt-3" : "pt-4"} border-t border-[#E8D9C8]`}>
+            <label
+              className={`flex items-center gap-2.5 text-sm font-medium cursor-pointer ${
+                isSidebar ? "min-h-[32px]" : "min-h-[40px]"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={inStockOnly}
+                onChange={(e) => setInStockOnly(e.target.checked)}
+                className="accent-[#362720] w-4 h-4 rounded"
+              />
+              <span>Chỉ hiện sản phẩm còn hàng</span>
+            </label>
+          </div>
         </div>
 
-        {priceError ? (
-          <p role="alert" className="mt-2 text-xs text-[#A62B2B] font-medium">
-            {priceError}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="pt-4 border-t border-[#E8D9C8]">
-        <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer min-h-[40px]">
-          <input
-            type="checkbox"
-            checked={inStockOnly}
-            onChange={(e) => setInStockOnly(e.target.checked)}
-            className="accent-[#362720] w-4 h-4 rounded"
-          />
-          <span>Chỉ hiện sản phẩm còn hàng</span>
-        </label>
-      </div>
-
-      <div className="pt-2 grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={resetFilters}
-          className="min-h-[44px] rounded-lg border border-[#362720] text-[#362720] hover:bg-[#FAF1E4] text-sm font-semibold cursor-pointer"
+        <div
+          className={`shrink-0 grid grid-cols-2 gap-2.5 border-t border-[#E8D9C8] ${
+            isSidebar ? "pt-3 mt-3 bg-[#FAF1E4]" : "p-4 bg-[#FFF8EF]"
+          }`}
         >
-          Xóa bộ lọc
-        </button>
-        <button
-          type="submit"
-          className="min-h-[44px] rounded-lg bg-[#362720] text-[#FFF8EF] hover:bg-[#4A362C] text-sm font-semibold cursor-pointer"
-        >
-          Áp dụng
-        </button>
-      </div>
-    </form>
-  );
+          <button
+            type="button"
+            onClick={resetFilters}
+            className={`${
+              isSidebar ? "min-h-[40px]" : "min-h-[44px]"
+            } rounded-lg border border-[#362720] text-[#362720] hover:bg-[#FAF1E4] text-sm font-semibold cursor-pointer`}
+          >
+            Xóa bộ lọc
+          </button>
+          <button
+            type="submit"
+            className={`${
+              isSidebar ? "min-h-[40px]" : "min-h-[44px]"
+            } rounded-lg bg-[#362720] text-[#FFF8EF] hover:bg-[#4A362C] text-sm font-semibold cursor-pointer`}
+          >
+            Áp dụng
+          </button>
+        </div>
+      </form>
+    );
+  };
 
   return (
-    <div className="bg-[#FFF8EF] text-[#362720] py-8 sm:py-12">
+    <div className="bg-[#FFF8EF] text-[#362720] py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
         {/* Breadcrumb & Header */}
-        <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-[#5F4B41] mb-4">
+        <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-[#5F4B41] mb-3">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
               <Link href="/" className="hover:text-[#9A5138]">
@@ -376,7 +425,7 @@ export function CatalogExplorer({
           </ol>
         </nav>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E8D9C8]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E8D9C8]">
           <div>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#362720]">
               {isSearchMode
@@ -405,7 +454,7 @@ export function CatalogExplorer({
             e.preventDefault();
             pushQuery({ q: searchInput.trim() || null, page: "1" });
           }}
-          className="mt-6 flex flex-col sm:flex-row gap-2.5"
+          className="mt-4 flex flex-col sm:flex-row gap-2.5"
         >
           <label htmlFor="catalog-search-input" className="sr-only">
             Tìm kiếm theo tên hoặc mã SKU
@@ -434,14 +483,14 @@ export function CatalogExplorer({
         </form>
 
         {/* Main 2-Col Desktop Layout */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Desktop Sidebar (>=1024px) */}
           <aside className="hidden lg:block lg:col-span-3">
-            <div className="rounded-xl bg-[#FAF1E4] border border-[#E8D9C8] p-5 sticky top-24">
-              <h2 className="font-sans text-base font-semibold text-[#362720] mb-4">
+            <div className="rounded-xl bg-[#FAF1E4] border border-[#E8D9C8] p-4 sticky top-20 flex flex-col max-h-[calc(100vh-6rem)]">
+              <h2 className="font-sans text-base font-semibold text-[#362720] mb-3 shrink-0">
                 Bộ lọc sản phẩm
               </h2>
-              {filterFormBody}
+              {renderFilterForm("sidebar")}
             </div>
           </aside>
 
@@ -591,7 +640,7 @@ export function CatalogExplorer({
             aria-labelledby="filter-drawer-title"
             className="fixed inset-y-0 left-0 w-[min(88vw,360px)] bg-[#FFF8EF] text-[#362720] shadow-[0_16px_40px_rgba(54,39,32,0.16)] flex flex-col"
           >
-            <div className="px-5 h-16 border-b border-[#E8D9C8] flex items-center justify-between">
+            <div className="px-5 h-16 border-b border-[#E8D9C8] flex items-center justify-between shrink-0">
               <h2 id="filter-drawer-title" className="font-sans text-lg font-semibold">
                 Bộ lọc sản phẩm
               </h2>
@@ -604,7 +653,7 @@ export function CatalogExplorer({
                 <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-5">{filterFormBody}</div>
+            <div className="flex-1 min-h-0 flex flex-col">{renderFilterForm("drawer")}</div>
           </div>
         </div>
       ) : null}

@@ -14,6 +14,7 @@ import {
 import { ApiError, createOrder, validateCart } from "@/lib/api-client";
 import { computeShippingFee, formatVnd } from "@/lib/formatters";
 import { setOrderToken } from "@/lib/order-token";
+import { saveOrderToHistory } from "@/lib/order-history";
 import { checkoutFormSchema } from "@/lib/validators";
 import type { PaymentMethod, PricingSummary } from "@/types/api";
 import { EditorialImage } from "@/components/ui/EditorialImage";
@@ -219,6 +220,16 @@ export function CheckoutClient() {
 
       // Save tab-scoped X-Order-Token in sessionStorage (zero URL ?token=)
       setOrderToken(res.order.orderCode, res.orderAccessToken);
+      saveOrderToHistory({
+        orderCode: res.order.orderCode,
+        createdAt: res.order.createdAt,
+        totalAmount: res.order.totalAmount,
+        paymentMethod: res.order.paymentMethod,
+        orderStatus: res.order.orderStatus,
+        paymentStatus: res.order.paymentStatus,
+        itemCount: activeItems.length,
+        firstItemName: activeItems[0]?.name ?? null,
+      });
 
       // Clear ONLY active mode storage — Buy Now keeps Cart intact
       if (modeParam === "buy-now") {

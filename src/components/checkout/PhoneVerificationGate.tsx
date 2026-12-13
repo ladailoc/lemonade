@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { ApiError, trackOrder } from "@/lib/api-client";
 import { setOrderToken } from "@/lib/order-token";
+import { saveOrderToHistory } from "@/lib/order-history";
 import { trackOrderSchema } from "@/lib/validators";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 
@@ -34,8 +35,22 @@ export function PhoneVerificationGate({
     setSubmitting(true);
     try {
       const res = await trackOrder(parsed.data.orderCode, parsed.data.phone);
-      setOrderToken(orderCode, res.orderAccessToken);
-      onVerified(res.orderAccessToken);
+      saveOrderToHistory({
+        orderCode: res.orderSummary.orderCode,
+        createdAt: res.orderSummary.createdAt,
+        totalAmount: res.orderSummary.totalAmount,
+        paymentMethod: res.orderSummary.paymentMethod,
+        orderStatus: res.orderSummary.orderStatus,
+        paymentStatus: res.orderSummary.paymentStatus,
+        itemCount: res.orderSummary.itemCount,
+        firstItemName: res.orderSummary.firstItemName ?? null,
+      });
+      if (res.orderAccessToken) {
+        setOrderToken(orderCode, res.orderAccessToken);
+        onVerified(res.orderAccessToken);
+      } else {
+        setError("Không thể xác minh thông tin đơn hàng lúc này.");
+      }
     } catch (err) {
       setError(
         err instanceof ApiError

@@ -19,6 +19,7 @@ import {
 } from "@/lib/api-client";
 import { formatViDateTime, formatVnd } from "@/lib/formatters";
 import { getOrderToken, removeOrderToken } from "@/lib/order-token";
+import { saveOrderToHistory } from "@/lib/order-history";
 import type { OrderDetailResponse, OrderStatus } from "@/types/api";
 import { EditorialImage } from "@/components/ui/EditorialImage";
 import { ColdStartNotice, StatusBanner } from "@/components/ui/StatusBanner";
@@ -71,6 +72,16 @@ export function OrderResultClient({ orderCode }: { orderCode: string }) {
       try {
         const res = await fetchOrderByCode(orderCode, activeToken, () => setIsSlow(true));
         setData(res);
+        saveOrderToHistory({
+          orderCode: res.order.orderCode,
+          createdAt: res.order.createdAt,
+          totalAmount: res.order.totalAmount,
+          paymentMethod: res.order.paymentMethod,
+          orderStatus: res.order.orderStatus,
+          paymentStatus: res.order.paymentStatus,
+          itemCount: res.orderItems.length,
+          firstItemName: res.orderItems[0]?.productNameSnapshot ?? null,
+        });
       } catch (err) {
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
           removeOrderToken(orderCode);

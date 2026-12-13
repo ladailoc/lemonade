@@ -61,6 +61,32 @@ export const trackOrderSchema = z.object({
     .transform(normalizeVietnamesePhone),
 });
 
+export const trackByOrderCodeSchema = z.object({
+  orderCode: z
+    .string()
+    .trim()
+    .min(6, "Vui lòng nhập mã đơn hàng hợp lệ (VD: LMN-20261213-XXXXXX)")
+    .max(60, "Mã đơn hàng không hợp lệ"),
+  phone: z
+    .string()
+    .trim()
+    .refine((val) => val === "" || isValidVietnamesePhone(val), {
+      message: "Số điện thoại không hợp lệ",
+    })
+    .transform((val) => (val === "" ? undefined : normalizeVietnamesePhone(val))),
+});
+
+export const trackByPhoneSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập số điện thoại đặt hàng")
+    .refine(isValidVietnamesePhone, {
+      message: "Số điện thoại không hợp lệ",
+    })
+    .transform(normalizeVietnamesePhone),
+});
+
 export const contactFormSchema = z.object({
   fullName: z
     .string()

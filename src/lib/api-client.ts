@@ -8,11 +8,13 @@ import type {
   CreateOrderRequest,
   CreateOrderResponse,
   OrderDetailResponse,
-  PaymentAttemptInfo,
   OrderHeaderInfo,
+  OrderHistoryStatusItem,
+  PaymentAttemptInfo,
   ProductDetailResponse,
   ProductListResponse,
   TrackOrderResponse,
+  TrackOrdersByPhoneResponse,
 } from "@/types/api";
 import type { SiteConfig } from "@/config/site-config";
 
@@ -268,13 +270,38 @@ export async function retryOrderPayment(
 
 export async function trackOrder(
   orderCode: string,
-  phone: string,
+  phone?: string,
   onSlowRequest?: () => void
 ): Promise<TrackOrderResponse> {
+  const trimmedPhone = phone?.trim();
   return apiRequest<TrackOrderResponse>("/orders/track", {
     method: "POST",
-    body: JSON.stringify({ orderCode: orderCode.trim(), phone }),
+    body: JSON.stringify(
+      trimmedPhone
+        ? { orderCode: orderCode.trim(), phone: trimmedPhone }
+        : { orderCode: orderCode.trim() }
+    ),
     onSlowRequest,
+  });
+}
+
+export async function trackOrdersByPhone(
+  phone: string,
+  onSlowRequest?: () => void
+): Promise<TrackOrdersByPhoneResponse> {
+  return apiRequest<TrackOrdersByPhoneResponse>("/orders/track-by-phone", {
+    method: "POST",
+    body: JSON.stringify({ phone: phone.trim() }),
+    onSlowRequest,
+  });
+}
+
+export async function fetchOrderHistorySummaries(
+  orderCodes: string[]
+): Promise<{ items: OrderHistoryStatusItem[] }> {
+  return apiRequest<{ items: OrderHistoryStatusItem[] }>("/orders/history-summary", {
+    method: "POST",
+    body: JSON.stringify({ orderCodes }),
   });
 }
 

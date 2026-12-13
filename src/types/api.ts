@@ -239,12 +239,31 @@ export interface TrackOrderSummary {
   paymentMethod: PaymentMethod;
   totalAmount: number;
   createdAt: string;
+  itemCount?: number;
+  firstItemName?: string | null;
 }
 
 export interface TrackOrderResponse {
   orderSummary: TrackOrderSummary;
-  orderAccessToken: string;
-  tokenExpiresAt: string;
+  orderAccessToken: string | null;
+  tokenExpiresAt: string | null;
+  requiresPhoneVerification?: boolean;
+}
+
+export interface TrackOrdersByPhoneResponse {
+  items: TrackOrderSummary[];
+  total: number;
+}
+
+export interface OrderHistoryStatusItem {
+  orderCode: string;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  totalAmount: number;
+  createdAt: string;
+  itemCount: number;
+  firstItemName: string | null;
 }
 
 export interface BlogPostSummary {

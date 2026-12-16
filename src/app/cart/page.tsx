@@ -7,10 +7,14 @@ import { useCart } from "@/store/cart-store";
 import { useSiteConfig } from "@/store/site-config-context";
 import { MAX_LINE_QUANTITY } from "@/store/buy-now-store";
 import { ApiError, validateCart } from "@/lib/api-client";
+import { getSelectedCouponCode } from "@/lib/coupon-storage";
 import { computeShippingFee, formatVnd } from "@/lib/formatters";
 import type { CartValidateResponse } from "@/types/api";
 import { EditorialImage } from "@/components/ui/EditorialImage";
 import { ColdStartNotice, StatusBanner } from "@/components/ui/StatusBanner";
+import { CouponInputBox } from "@/components/checkout/CouponInputBox";
+import { RecentlyViewedStrip } from "@/components/products/RecentlyViewedStrip";
+import { RecommendedTogetherSection } from "@/components/products/RecommendedTogetherSection";
 
 export default function CartPage() {
   const { items, isHydrated, updateQuantity, removeItem, syncFromValidated } = useCart();
@@ -20,6 +24,7 @@ export default function CartPage() {
   const [validating, setValidating] = useState(false);
   const [isSlow, setIsSlow] = useState(false);
   const [valError, setValError] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState<string>(() => getSelectedCouponCode());
 
   const localSubtotal = items.reduce(
     (sum, item) => sum + item.snapshotPrice * item.quantity,
@@ -51,7 +56,8 @@ export default function CartPage() {
           expectedUnitPrice: item.snapshotPrice,
         })),
         expectedShipping,
-        () => setIsSlow(true)
+        () => setIsSlow(true),
+        couponCode || undefined
       );
       setValidation(res);
       // Sync authoritative unit prices and available stock into client cart store
@@ -77,7 +83,7 @@ export default function CartPage() {
       setIsSlow(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHydrated, items.length, JSON.stringify(items.map((i) => [i.productId, i.variantId, i.quantity]))]);
+  }, [isHydrated, items.length, couponCode, JSON.stringify(items.map((i) => [i.productId, i.variantId, i.quantity]))]);
 
   useEffect(() => {
     runValidation();
@@ -303,6 +309,16 @@ export default function CartPage() {
                   Tóm tắt đơn hàng
                 </h2>
 
+                <CouponInputBox
+                  subtotal={localSubtotal}
+                  appliedCode={couponCode}
+                  onApplyCode={(code) => setCouponCode(code)}
+                  onClearCode={() => setCouponCode("")}
+                  serverCouponWarning={
+                    validation?.coupon && !validation.coupon.valid ? validation.coupon.reason : null
+                  }
+                />
+
                 <div className="space-y-3 text-sm border-y border-[#E8D9C8] py-4">
                   <div className="flex items-center justify-between text-[#5F4B41]">
                     <span>Tạm tính</span>
@@ -310,12 +326,28 @@ export default function CartPage() {
                       {formatVnd(displaySubtotal)}
                     </span>
                   </div>
+                  {(validation?.pricing.productDiscountAmount ?? 0) > 0 ? (
+                    <div className="flex items-center justify-between text-[#1E6B47]">
+                      <span>Giảm giá sản phẩm</span>
+                      <span className="font-semibold tabular-nums">
+                        -{formatVnd(validation?.pricing.productDiscountAmount ?? 0)}
+                      </span>
+                    </div>
+                  ) : null}
                   <div className="flex items-center justify-between text-[#5F4B41]">
                     <span>Phí vận chuyển</span>
                     <span className="font-semibold text-[#362720] tabular-nums">
                       {displayShipping === 0 ? "Miễn phí (0đ)" : formatVnd(displayShipping)}
                     </span>
                   </div>
+                  {(validation?.pricing.shippingDiscountAmount ?? 0) > 0 ? (
+                    <div className="flex items-center justify-between text-[#1E6B47]">
+                      <span>Giảm phí vận chuyển</span>
+                      <span className="font-semibold tabular-nums">
+                        -{formatVnd(validation?.pricing.shippingDiscountAmount ?? 0)}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="flex items-baseline justify-between">
@@ -353,6 +385,15 @@ export default function CartPage() {
             </aside>
           </div>
         )}
+
+        {items.length > 0 ? (
+          <RecommendedTogetherSection
+            title="Gợi ý kết hợp thêm cho giỏ hàng"
+            cartProductIds={items.map((i) => i.productId)}
+          />
+        ) : null}
+
+        <RecentlyViewedStrip />
       </div>
     </div>
   );

@@ -31,6 +31,8 @@ import {
 } from "@/components/checkout/OrderStatusBadges";
 import { PhoneVerificationGate } from "@/components/checkout/PhoneVerificationGate";
 import { CancelOrderModal } from "@/components/checkout/CancelOrderModal";
+import { OrderTimeline } from "@/components/checkout/OrderTimeline";
+import { ReorderModal } from "@/components/checkout/ReorderModal";
 
 const FULFILLMENT_STEPS: OrderStatus[] = [
   "PLACED",
@@ -55,6 +57,7 @@ export function OrderResultClient({ orderCode }: { orderCode: string }) {
   const [cancelling, setCancelling] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
+  const [reorderOpen, setReorderOpen] = useState(false);
 
   useEffect(() => {
     const stored = getOrderToken(orderCode);
@@ -328,6 +331,15 @@ export function OrderResultClient({ orderCode }: { orderCode: string }) {
               </button>
             ) : null}
 
+            <button
+              type="button"
+              onClick={() => setReorderOpen(true)}
+              className="min-h-[44px] px-5 rounded-lg bg-[#F5D78E] text-[#362720] border border-[#C98064] hover:bg-[#EFC96E] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Mua lại đơn hàng</span>
+            </button>
+
             <Link
               href="/products"
               className="min-h-[44px] px-5 rounded-lg border border-[#362720] text-[#362720] hover:bg-[#FAF1E4] text-sm font-semibold inline-flex items-center gap-2"
@@ -337,6 +349,13 @@ export function OrderResultClient({ orderCode }: { orderCode: string }) {
             </Link>
           </div>
         </div>
+
+        <OrderTimeline
+          orderStatus={order.orderStatus}
+          paymentStatus={order.paymentStatus}
+          paymentMethod={order.paymentMethod}
+          statusHistory={data.statusHistory ?? []}
+        />
 
         {/* Details Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -440,6 +459,13 @@ export function OrderResultClient({ orderCode }: { orderCode: string }) {
         cancelling={cancelling}
         onConfirm={handleConfirmCancel}
         onClose={() => setCancelModalOpen(false)}
+      />
+
+      <ReorderModal
+        open={reorderOpen}
+        orderCode={order.orderCode}
+        orderToken={token}
+        onClose={() => setReorderOpen(false)}
       />
     </div>
   );

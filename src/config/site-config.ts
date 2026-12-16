@@ -25,6 +25,7 @@ export interface SiteConfig {
     maxOrderItems: number;
     maxOrderAmount: number;
     maxPageSize: number;
+    maxUserAddresses?: number;
   };
   payment: {
     paymentMode: string;
@@ -68,6 +69,7 @@ export const SITE_CONFIG_FALLBACK: SiteConfig = {
     maxOrderItems: 30,
     maxOrderAmount: 100000000,
     maxPageSize: 48,
+    maxUserAddresses: 10,
   },
   payment: {
     paymentMode: "SANDBOX",

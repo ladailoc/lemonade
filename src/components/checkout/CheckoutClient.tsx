@@ -6,19 +6,22 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp, Info, Lock, ShoppingBag } from "lucide-react";
 import { useCart } from "@/store/cart-store";
 import { useSiteConfig } from "@/store/site-config-context";
+import { useAuth } from "@/components/auth/AuthProvider";
 import {
   type CartStoredItem,
   clearBuyNowItem,
   getBuyNowItem,
 } from "@/store/buy-now-store";
-import { ApiError, createOrder, validateCart } from "@/lib/api-client";
+import { ApiError, createOrder, fetchAccountAddresses, validateCart } from "@/lib/api-client";
+import { clearSelectedCouponCode, getSelectedCouponCode } from "@/lib/coupon-storage";
 import { computeShippingFee, formatVnd } from "@/lib/formatters";
 import { setOrderToken } from "@/lib/order-token";
 import { saveOrderToHistory } from "@/lib/order-history";
 import { checkoutFormSchema } from "@/lib/validators";
-import type { PaymentMethod, PricingSummary } from "@/types/api";
+import type { AddressLabel, PaymentMethod, PricingSummary, UserAddress } from "@/types/api";
 import { EditorialImage } from "@/components/ui/EditorialImage";
 import { ColdStartNotice, StatusBanner } from "@/components/ui/StatusBanner";
+import { CouponInputBox } from "@/components/checkout/CouponInputBox";
 import { PriceChangeModal } from "@/components/checkout/PriceChangeModal";
 
 function generateUuidV4(): string {
@@ -51,6 +54,7 @@ export function CheckoutClient() {
   const modeParam = searchParams.get("mode") === "buy-now" ? "buy-now" : "cart";
 
   const siteConfig = useSiteConfig();
+  const { user } = useAuth();
   const { items: cartItems, isHydrated, clearCart } = useCart();
 
   const [buyNowItem, setBuyNowItemState] = useState<CartStoredItem | null>(null);
@@ -86,6 +90,13 @@ export function CheckoutClient() {
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("COD");
 
+  // Saved Address Book Integration (Authenticated Users only)
+  const [savedAddresses, setSavedAddresses] = useState<UserAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>("manual");
+  const [saveAddress, setSaveAddress] = useState(false);
+  const [addressLabel, setAddressLabel] = useState<AddressLabel>("Nhà riêng");
+  const [addressTouched, setAddressTouched] = useState(false);
+
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -94,7 +105,9 @@ export function CheckoutClient() {
   // Idempotency Key lifecycle
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => generateUuidV4());
 
-  // 409 PRICE_CHANGED Modal state
+  // 409 PRICE_CHANGED Modal state & Coupon
+  const [couponCode, setCouponCode] = useState<string>(() => getSelectedCouponCode());
+  const [couponWarning, setCouponWarning] = useState<string | null>(null);
   const [priceChangePricing, setPriceChangePricing] = useState<PricingSummary | null>(null);
   const [priceChangeModalOpen, setPriceChangeModalOpen] = useState(false);
 
@@ -111,6 +124,67 @@ export function CheckoutClient() {
   const effectiveSubtotal = pricing ? pricing.subtotal : localSubtotal;
   const effectiveShipping = pricing ? pricing.shippingFee : localShipping;
   const effectiveTotal = pricing ? pricing.totalAmount : localSubtotal + localShipping;
+  const isZeroTotal = effectiveTotal === 0;
+
+  useEffect(() => {
+    if (!user) {
+      setSavedAddresses([]);
+      setSelectedAddressId("manual");
+      setSaveAddress(false);
+      return;
+    }
+    setCustomerName((prev) => (prev === "" ? user.fullName : prev));
+    setCustomerPhone((prev) => (prev === "" && user.phone ? user.phone : prev));
+    setCustomerEmail((prev) => (prev === "" ? user.email : prev));
+
+    let active = true;
+    fetchAccountAddresses()
+      .then((res) => {
+        if (!active) return;
+        const list = res.items ?? [];
+        setSavedAddresses(list);
+        const def = list.find((a) => a.isDefault) ?? list[0];
+        if (def && !addressTouched) {
+          setSelectedAddressId(def.id);
+          setCustomerName(def.recipientName);
+          setCustomerPhone(def.recipientPhone);
+          setProvince(def.province);
+          setAddressDetail(def.addressDetail);
+          setSaveAddress(false);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: customer can still fill manual shipping info
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, addressTouched]);
+
+  const handleSelectSavedAddress = (addressId: string) => {
+    setSelectedAddressId(addressId);
+    regenerateIdempotencyOnChange();
+    setFieldErrors({});
+    if (addressId === "manual") {
+      setAddressTouched(true);
+      setAddressDetail("");
+      return;
+    }
+    const chosen = savedAddresses.find((a) => a.id === addressId);
+    if (chosen) {
+      setCustomerName(chosen.recipientName);
+      setCustomerPhone(chosen.recipientPhone);
+      setProvince(chosen.province);
+      setAddressDetail(chosen.addressDetail);
+      setSaveAddress(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isZeroTotal && paymentMethod === "BANK_TRANSFER") {
+      setPaymentMethod("COD");
+    }
+  }, [isZeroTotal, paymentMethod]);
 
   const refreshValidation = useCallback(async () => {
     if (!ready || activeItems.length === 0) return;
@@ -124,9 +198,11 @@ export function CheckoutClient() {
           expectedUnitPrice: i.snapshotPrice,
         })),
         localShipping,
-        () => setIsSlow(true)
+        () => setIsSlow(true),
+        couponCode || undefined
       );
       setPricing(res.pricing);
+      setCouponWarning(res.coupon && !res.coupon.valid ? res.coupon.reason : null);
       if (!res.valid) {
         setSubmitError(
           "Một số sản phẩm trong đơn hàng hiện hết hàng hoặc không khả dụng. Vui lòng quay lại giỏ hàng để kiểm tra."
@@ -138,7 +214,7 @@ export function CheckoutClient() {
       setValidating(false);
       setIsSlow(false);
     }
-  }, [ready, activeItems, localShipping]);
+  }, [ready, activeItems, localShipping, couponCode]);
 
   useEffect(() => {
     refreshValidation();
@@ -211,6 +287,9 @@ export function CheckoutClient() {
             variantId: i.variantId,
             quantity: i.quantity,
           })),
+          couponCode: couponCode && !couponWarning ? couponCode : undefined,
+          saveAddress: Boolean(user && selectedAddressId === "manual" && saveAddress),
+          addressLabel: user && selectedAddressId === "manual" && saveAddress ? addressLabel : undefined,
           agreedSubtotal: effectiveSubtotal,
           agreedTotal: effectiveTotal,
         },
@@ -219,7 +298,9 @@ export function CheckoutClient() {
       );
 
       // Save tab-scoped X-Order-Token in sessionStorage (zero URL ?token=)
-      setOrderToken(res.order.orderCode, res.orderAccessToken);
+      if (res.orderAccessToken) {
+        setOrderToken(res.order.orderCode, res.orderAccessToken);
+      }
       saveOrderToHistory({
         orderCode: res.order.orderCode,
         createdAt: res.order.createdAt,
@@ -232,13 +313,18 @@ export function CheckoutClient() {
       });
 
       // Clear ONLY active mode storage — Buy Now keeps Cart intact
+      clearSelectedCouponCode();
       if (modeParam === "buy-now") {
         clearBuyNowItem();
       } else {
         clearCart();
       }
 
-      router.push(`/payment/${encodeURIComponent(res.order.orderCode)}`);
+      if (res.order.paymentStatus === "PAID" || res.order.totalAmount === 0) {
+        router.push(`/order-result/${encodeURIComponent(res.order.orderCode)}`);
+      } else {
+        router.push(`/payment/${encodeURIComponent(res.order.orderCode)}`);
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "PRICE_CHANGED" && err.details?.pricing) {
@@ -493,9 +579,86 @@ export function CheckoutClient() {
 
             {/* Section 2: Shipping Address */}
             <div className="rounded-2xl bg-[#FFFFFF] border border-[#E8D9C8] p-5 sm:p-7 space-y-4">
-              <h2 className="font-display text-2xl font-semibold text-[#362720]">
-                2. Địa chỉ giao hàng
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-2xl font-semibold text-[#362720]">
+                  2. Địa chỉ giao hàng
+                </h2>
+                {user ? (
+                  <Link
+                    href="/account/addresses"
+                    className="text-xs font-semibold text-[#9A5138] hover:underline"
+                  >
+                    Quản lý sổ địa chỉ
+                  </Link>
+                ) : null}
+              </div>
+
+              {user && savedAddresses.length > 0 ? (
+                <div className="space-y-2 rounded-xl bg-[#FAF1E4] border border-[#E8D9C8] p-3.5">
+                  <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#5F4B41]">
+                    Chọn từ sổ địa chỉ đã lưu
+                  </p>
+                  <div className="grid grid-cols-1 gap-2">
+                    {savedAddresses.map((addr) => (
+                      <label
+                        key={addr.id}
+                        className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                          selectedAddressId === addr.id
+                            ? "border-[#362720] bg-[#FFFFFF]"
+                            : "border-[#E8D9C8] bg-[#FFF8EF]"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="savedAddress"
+                          value={addr.id}
+                          checked={selectedAddressId === addr.id}
+                          onChange={() => handleSelectSavedAddress(addr.id)}
+                          className="mt-0.5 accent-[#362720] w-4 h-4 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1 text-xs sm:text-sm">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-[#362720]">
+                              {addr.recipientName}
+                            </span>
+                            <span className="text-[#5F4B41]">• {addr.recipientPhone}</span>
+                            <span className="rounded bg-[#F5D78E] px-1.5 py-0.5 text-[10px] font-semibold text-[#362720]">
+                              {addr.label}
+                            </span>
+                            {addr.isDefault ? (
+                              <span className="rounded bg-[#362720] px-1.5 py-0.5 text-[10px] font-semibold text-[#FFF8EF]">
+                                Mặc định
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-[#5F4B41] mt-0.5">
+                            {addr.addressDetail}, {addr.province}
+                          </p>
+                        </div>
+                      </label>
+                    ))}
+                    <label
+                      className={`flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                        selectedAddressId === "manual"
+                          ? "border-[#362720] bg-[#FFFFFF]"
+                          : "border-[#E8D9C8] bg-[#FFF8EF]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="savedAddress"
+                        value="manual"
+                        checked={selectedAddressId === "manual"}
+                        onChange={() => handleSelectSavedAddress("manual")}
+                        className="accent-[#362720] w-4 h-4 shrink-0"
+                      />
+                      <span className="text-xs sm:text-sm font-medium text-[#362720]">
+                        Nhập địa chỉ giao hàng khác
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              ) : null}
 
               <div>
                 <label htmlFor="checkout-province" className="block text-sm font-semibold mb-1.5">
@@ -507,6 +670,8 @@ export function CheckoutClient() {
                   type="text"
                   value={province}
                   onChange={(e) => {
+                    setAddressTouched(true);
+                    setSelectedAddressId("manual");
                     setProvince(e.target.value);
                     regenerateIdempotencyOnChange();
                     if (fieldErrors.province) setFieldErrors((f) => ({ ...f, province: "" }));
@@ -540,6 +705,8 @@ export function CheckoutClient() {
                   type="text"
                   value={addressDetail}
                   onChange={(e) => {
+                    setAddressTouched(true);
+                    setSelectedAddressId("manual");
                     setAddressDetail(e.target.value);
                     regenerateIdempotencyOnChange();
                     if (fieldErrors.addressDetail) setFieldErrors((f) => ({ ...f, addressDetail: "" }));
@@ -557,6 +724,39 @@ export function CheckoutClient() {
                   </p>
                 ) : null}
               </div>
+
+              {user && selectedAddressId === "manual" ? (
+                <div className="rounded-lg bg-[#FAF1E4] border border-[#E8D9C8] p-3.5 space-y-2.5">
+                  <label className="flex items-center gap-2.5 text-sm font-medium text-[#362720] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={saveAddress}
+                      onChange={(e) => setSaveAddress(e.target.checked)}
+                      className="w-4 h-4 accent-[#362720]"
+                    />
+                    <span>Lưu địa chỉ này vào Sổ địa chỉ của tôi</span>
+                  </label>
+                  {saveAddress ? (
+                    <div className="flex flex-wrap items-center gap-2 pl-6">
+                      <span className="text-xs text-[#5F4B41]">Tên gợi nhớ:</span>
+                      {(["Nhà riêng", "Văn phòng", "Khác"] as AddressLabel[]).map((lbl) => (
+                        <button
+                          key={lbl}
+                          type="button"
+                          onClick={() => setAddressLabel(lbl)}
+                          className={`min-h-[32px] px-3 rounded-full text-xs font-semibold border cursor-pointer ${
+                            addressLabel === lbl
+                              ? "bg-[#362720] text-[#FFF8EF] border-[#362720]"
+                              : "bg-[#FFFFFF] text-[#362720] border-[#D8C3AE]"
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div>
                 <label htmlFor="checkout-note" className="block text-sm font-semibold mb-1.5">
@@ -581,6 +781,13 @@ export function CheckoutClient() {
               <h2 className="font-display text-2xl font-semibold text-[#362720]">
                 3. Phương thức thanh toán
               </h2>
+
+              {isZeroTotal ? (
+                <StatusBanner
+                  tone="info"
+                  message="Đơn hàng 0đ được xác nhận thanh toán tự động ngay khi đặt hàng (không cần bước chuyển khoản)."
+                />
+              ) : null}
 
               <div className="space-y-3">
                 <label
@@ -612,18 +819,22 @@ export function CheckoutClient() {
                 </label>
 
                 <label
-                  className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-colors ${
-                    paymentMethod === "BANK_TRANSFER"
-                      ? "border-2 border-[#362720] bg-[#FAF1E4]"
-                      : "border-[#D8C3AE] bg-[#FFFFFF]"
+                  className={`flex items-start gap-3 p-4 rounded-xl border transition-colors ${
+                    isZeroTotal
+                      ? "opacity-50 cursor-not-allowed border-[#D8C3AE] bg-[#FAF1E4]"
+                      : paymentMethod === "BANK_TRANSFER"
+                        ? "border-2 border-[#362720] bg-[#FAF1E4] cursor-pointer"
+                        : "border-[#D8C3AE] bg-[#FFFFFF] cursor-pointer"
                   }`}
                 >
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="BANK_TRANSFER"
+                    disabled={isZeroTotal}
                     checked={paymentMethod === "BANK_TRANSFER"}
                     onChange={() => {
+                      if (isZeroTotal) return;
                       setPaymentMethod("BANK_TRANSFER");
                       regenerateIdempotencyOnChange();
                     }}
@@ -658,6 +869,21 @@ export function CheckoutClient() {
                 {orderItemsSummaryList}
               </div>
 
+              <CouponInputBox
+                subtotal={effectiveSubtotal}
+                appliedCode={couponCode}
+                onApplyCode={(code) => {
+                  setCouponCode(code);
+                  regenerateIdempotencyOnChange();
+                }}
+                onClearCode={() => {
+                  setCouponCode("");
+                  setCouponWarning(null);
+                  regenerateIdempotencyOnChange();
+                }}
+                serverCouponWarning={couponWarning}
+              />
+
               <div className="space-y-2.5 text-sm border-y border-[#E8D9C8] py-4">
                 <div className="flex justify-between text-[#5F4B41]">
                   <span>Tạm tính</span>
@@ -665,12 +891,28 @@ export function CheckoutClient() {
                     {formatVnd(effectiveSubtotal)}
                   </span>
                 </div>
+                {(pricing?.productDiscountAmount ?? 0) > 0 ? (
+                  <div className="flex justify-between text-[#1E6B47]">
+                    <span>Giảm giá sản phẩm</span>
+                    <span className="font-semibold tabular-nums">
+                      -{formatVnd(pricing?.productDiscountAmount ?? 0)}
+                    </span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between text-[#5F4B41]">
                   <span>Phí vận chuyển</span>
                   <span className="font-semibold text-[#362720] tabular-nums">
                     {effectiveShipping === 0 ? "Miễn phí (0đ)" : formatVnd(effectiveShipping)}
                   </span>
                 </div>
+                {(pricing?.shippingDiscountAmount ?? 0) > 0 ? (
+                  <div className="flex justify-between text-[#1E6B47]">
+                    <span>Giảm phí vận chuyển</span>
+                    <span className="font-semibold tabular-nums">
+                      -{formatVnd(pricing?.shippingDiscountAmount ?? 0)}
+                    </span>
+                  </div>
+                ) : null}
               </div>
 
               <div className="flex items-baseline justify-between">

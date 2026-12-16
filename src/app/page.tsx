@@ -3,8 +3,14 @@ import {
   fetchBlogPosts,
   fetchCategories,
   fetchProducts,
+  fetchReviewHighlights,
 } from "@/lib/api-client";
-import type { BlogPostSummary, CategoryItem, ProductSummary } from "@/types/api";
+import type {
+  BlogPostSummary,
+  CategoryItem,
+  ProductSummary,
+  ReviewHighlightItem,
+} from "@/types/api";
 import { HeroSection } from "@/components/home/HeroSection";
 import { PhilosophyStrip } from "@/components/home/PhilosophyStrip";
 import { CategoriesBento } from "@/components/home/CategoriesBento";
@@ -21,12 +27,13 @@ import { NewsletterSection } from "@/components/home/NewsletterSection";
 export const dynamic = "force-dynamic";
 
 async function loadHomeData() {
-  const [catRes, featuredRes, newRes, catalogRes, blogRes] = await Promise.allSettled([
+  const [catRes, featuredRes, newRes, catalogRes, blogRes, reviewRes] = await Promise.allSettled([
     fetchCategories(),
     fetchProducts({ featured: true, pageSize: 4, sort: "featured" }),
     fetchProducts({ isNew: true, pageSize: 4, sort: "newest" }),
     fetchProducts({ pageSize: 12, sort: "featured" }),
     fetchBlogPosts(1, 3),
+    fetchReviewHighlights(),
   ]);
 
   const categories: CategoryItem[] =
@@ -64,6 +71,9 @@ async function loadHomeData() {
       ? "Chưa thể tải bài viết blog từ máy chủ lúc này."
       : null;
 
+  const reviewHighlights: ReviewHighlightItem[] =
+    reviewRes.status === "fulfilled" ? reviewRes.value.items : [];
+
   return {
     categories,
     categoriesError,
@@ -74,6 +84,7 @@ async function loadHomeData() {
     shadeProducts,
     blogPosts,
     blogError,
+    reviewHighlights,
   };
 }
 
@@ -88,6 +99,7 @@ export default async function HomePage() {
     shadeProducts,
     blogPosts,
     blogError,
+    reviewHighlights,
   } = await loadHomeData();
 
   return (
@@ -110,7 +122,7 @@ export default async function HomePage() {
       {/* Sec 10: Everyday Routine (3 Steps) */}
       <EverydayRoutineSection categories={categories} />
       {/* Sec 11: Community Voices & Academic Transparency */}
-      <CommunityVoicesSection />
+      <CommunityVoicesSection highlights={reviewHighlights} />
       {/* Sec 12: Beauty Journal Preview */}
       <BeautyJournalSection posts={blogPosts} error={blogError} />
       {/* Sec 13: Brand Story & Storefront Assurance Split */}

@@ -60,8 +60,10 @@ export function PaymentSandboxClient({ orderCode }: { orderCode: string }) {
   }, [orderCode]);
 
   const loadOrder = useCallback(
-    async (activeToken: string) => {
-      setLoading(true);
+    async (activeToken: string, options: { silent?: boolean } = {}) => {
+      if (!options.silent) {
+        setLoading(true);
+      }
       setError(null);
       setIsSlow(false);
 
@@ -486,13 +488,17 @@ export function PaymentSandboxClient({ orderCode }: { orderCode: string }) {
                 orderCode={order.orderCode}
                 paymentCode={currentAttempt.paymentCode}
                 expectedAmount={currentAttempt.amount}
+                orderToken={token}
                 disabled={!isPendingBank}
                 onSimulated={async (outcome) => {
                   if (outcome === "SUCCESS") {
                     router.push(`/order-result/${encodeURIComponent(order.orderCode)}`);
                     return;
                   }
-                  await loadOrder(token);
+                  await loadOrder(token, { silent: true });
+                }}
+                onError={async () => {
+                  await loadOrder(token, { silent: true });
                 }}
               />
             ) : (

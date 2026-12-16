@@ -46,6 +46,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/promotions" className="hover:text-[#F5D78E] transition-colors">
+                  Trung tâm ưu đãi &amp; Voucher
+                </Link>
+              </li>
+              <li>
                 <Link href="/blog" className="hover:text-[#F5D78E] transition-colors">
                   Blog làm đẹp
                 </Link>

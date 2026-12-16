@@ -8,6 +8,7 @@ import { useSiteConfig } from "@/store/site-config-context";
 import { computeShippingFee, formatVnd } from "@/lib/formatters";
 import { MAX_LINE_QUANTITY } from "@/store/buy-now-store";
 import { EditorialImage } from "@/components/ui/EditorialImage";
+import { useUiOverlay } from "@/store/ui-overlay-context";
 
 export function CartDrawer() {
   const {
@@ -21,6 +22,7 @@ export function CartDrawer() {
     removeItem,
   } = useCart();
   const siteConfig = useSiteConfig();
+  const { setOverlayOpen } = useUiOverlay();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const freeShipThreshold = siteConfig.shipping.freeShipThreshold;
@@ -28,6 +30,11 @@ export function CartDrawer() {
   const estimatedShipping = computeShippingFee(subtotal, freeShipThreshold, standardFee);
   const remainingForFreeShip = Math.max(0, freeShipThreshold - subtotal);
   const progressPct = Math.min(100, Math.round((subtotal / freeShipThreshold) * 100));
+
+  useEffect(() => {
+    setOverlayOpen("cart-drawer", isDrawerOpen);
+    return () => setOverlayOpen("cart-drawer", false);
+  }, [isDrawerOpen, setOverlayOpen]);
 
   useEffect(() => {
     if (!isDrawerOpen) return;

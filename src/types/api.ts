@@ -1,3 +1,15 @@
+export type UserRole = "CUSTOMER" | "ADMIN";
+
+export interface User {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  role: UserRole;
+  isActive?: boolean;
+  createdAt?: string;
+}
+
 export interface CategoryRef {
   id: string;
   name: string;
@@ -25,6 +37,8 @@ export interface ProductSummary {
   totalStock: number;
   isFeatured: boolean;
   isNew: boolean;
+  avgRating?: number;
+  reviewCount?: number;
   category: CategoryRef;
 }
 
@@ -70,6 +84,8 @@ export interface ProductDetailResponse {
   product: ProductDetail;
   images: ProductImage[];
   variants: ProductVariant[];
+  reviewSummary?: ProductReviewSummary;
+  recommendedTogether?: RecommendedProductItem[];
   relatedProducts: ProductSummary[];
 }
 
@@ -105,17 +121,29 @@ export interface CartValidatedItem {
 
 export interface PricingSummary {
   subtotal: number;
+  productDiscountAmount?: number;
+  baseShippingFee?: number;
+  shippingDiscountAmount?: number;
   discountAmount: number;
   shippingFee: number;
   freeShipThreshold: number;
   totalAmount: number;
 }
 
+export type DiscountType = "PERCENT" | "FIXED" | "SHIPPING";
+
 export interface CartValidateResponse {
   valid: boolean;
   hasChanges: boolean;
   items: CartValidatedItem[];
   pricing: PricingSummary;
+  coupon?: {
+    code: string;
+    name?: string;
+    discountType?: DiscountType;
+    valid: boolean;
+    reason: string | null;
+  } | null;
   warnings: string[];
 }
 
@@ -145,6 +173,9 @@ export interface CreateOrderRequest {
     variantId: string | null;
     quantity: number;
   }[];
+  couponCode?: string;
+  saveAddress?: boolean;
+  addressLabel?: string;
   agreedSubtotal: number;
   agreedTotal: number;
 }
@@ -165,6 +196,7 @@ export interface PaymentAttemptInfo {
 
 export interface OrderHeaderInfo {
   id?: string;
+  userId?: string | null;
   orderCode: string;
   customerName?: string;
   customerPhone?: string;
@@ -176,6 +208,9 @@ export interface OrderHeaderInfo {
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
   subtotal: number;
+  productDiscountAmount?: number;
+  shippingDiscountAmount?: number;
+  couponCodeSnapshot?: string | null;
   discountAmount: number;
   shippingFee: number;
   totalAmount: number;
@@ -202,6 +237,16 @@ export interface OrderItemSnapshot {
   lineTotal: number;
 }
 
+export interface OrderStatusHistoryItem {
+  id: string;
+  previousStatus: OrderStatus | null;
+  newStatus: OrderStatus;
+  actorType: "CUSTOMER" | "ADMIN" | "SYSTEM" | "PAYMENT_VERIFIER";
+  eventKey: string;
+  note: string | null;
+  createdAt: string;
+}
+
 export interface OrderDetailResponse {
   order: Required<
     Pick<
@@ -222,8 +267,13 @@ export interface OrderDetailResponse {
       | "totalAmount"
       | "createdAt"
     >
-  >;
+  > &
+    Pick<
+      OrderHeaderInfo,
+      "userId" | "productDiscountAmount" | "shippingDiscountAmount" | "couponCodeSnapshot"
+    >;
   orderItems: OrderItemSnapshot[];
+  statusHistory?: OrderStatusHistoryItem[];
   currentPaymentAttempt: PaymentAttemptInfo | null;
   paymentHistory: PaymentAttemptInfo[];
   serverTime: string;
@@ -245,9 +295,85 @@ export interface TrackOrderSummary {
 
 export interface TrackOrderResponse {
   orderSummary: TrackOrderSummary;
+  statusHistory?: OrderStatusHistoryItem[];
   orderAccessToken: string | null;
   tokenExpiresAt: string | null;
   requiresPhoneVerification?: boolean;
+}
+
+export interface PublicCouponItem {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  remainingCount: number;
+  perUserLimit: number;
+  memberOnly: boolean;
+  firstOrderOnly: boolean;
+  startsAt: string;
+  expiresAt: string;
+  usedByUserCount?: number;
+  isExhaustedForUser?: boolean;
+  eligibleForUser?: boolean;
+}
+
+export interface ValidateCouponResponse {
+  valid: boolean;
+  coupon: {
+    id: string;
+    code: string;
+    name: string;
+    description: string | null;
+    discountType: DiscountType;
+    discountValue: number;
+    maxDiscountAmount: number | null;
+    minOrderAmount: number;
+    memberOnly: boolean;
+    firstOrderOnly: boolean;
+    expiresAt: string;
+  };
+  pricingPreview: PricingSummary;
+}
+
+export interface ReorderValidItem {
+  productId: string;
+  variantId: string | null;
+  slug: string;
+  productName: string;
+  variantName: string | null;
+  sku: string;
+  thumbnailUrl: string;
+  oldUnitPrice: number;
+  currentUnitPrice: number;
+  priceChanged: boolean;
+  requestedQuantity: number;
+  adjustedQuantity: number;
+  quantityAdjusted: boolean;
+  availableStock: number;
+}
+
+export interface ReorderUnavailableItem {
+  productId: string;
+  variantId: string | null;
+  productName: string;
+  variantName: string | null;
+  thumbnailUrl: string;
+  requestedQuantity: number;
+  reason: "OUT_OF_STOCK" | "INACTIVE" | "VARIANT_INACTIVE";
+  reasonMessage: string;
+}
+
+export interface ReorderPreviewResponse {
+  orderCode: string;
+  validItems: ReorderValidItem[];
+  unavailableItems: ReorderUnavailableItem[];
+  canAddAny: boolean;
+  hasPriceChanges: boolean;
+  hasStockAdjustments: boolean;
 }
 
 export interface TrackOrdersByPhoneResponse {
@@ -288,6 +414,329 @@ export interface BlogListResponse {
   page: number;
   pageSize: number;
   totalPages: number;
+}
+
+export type AddressLabel = "Nhà riêng" | "Văn phòng" | "Khác";
+
+export interface UserAddress {
+  id: string;
+  userId?: string;
+  label: string;
+  recipientName: string;
+  recipientPhone: string;
+  province: string;
+  addressDetail: string;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertAddressRequest {
+  label?: string;
+  recipientName: string;
+  recipientPhone: string;
+  province: string;
+  addressDetail: string;
+  isDefault?: boolean;
+}
+
+export interface AccountOrderSummary {
+  id?: string;
+  orderCode: string;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  subtotal: number;
+  discountAmount: number;
+  shippingFee: number;
+  totalAmount: number;
+  couponCodeSnapshot?: string | null;
+  createdAt: string;
+  itemCount?: number;
+  firstItemName?: string | null;
+  firstItemThumbnail?: string | null;
+  orderItems?: OrderItemSnapshot[];
+}
+
+export interface AccountOrderListResponse {
+  items: AccountOrderSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface WishlistItem {
+  id?: string;
+  productId: string;
+  createdAt?: string;
+  product: ProductSummary;
+}
+
+export type NotificationType = "ORDER" | "PAYMENT" | "PROMOTION" | "CHAT";
+
+export interface NotificationItem {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  referenceType: string | null;
+  referenceId: string | null;
+  actionUrl: string | null;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  unreadCount: number;
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ProductReviewSummary {
+  avgRating: number;
+  totalReviews: number;
+  distribution?: Record<number, number>;
+}
+
+export interface ProductReviewItem {
+  id: string;
+  userId: string;
+  authorName: string;
+  rating: number;
+  title: string | null;
+  comment: string;
+  isVerifiedPurchase: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductReviewListResponse {
+  items: ProductReviewItem[];
+  summary: ProductReviewSummary;
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ReviewHighlightItem {
+  id: string;
+  rating: number;
+  title: string | null;
+  comment: string;
+  isVerifiedPurchase: boolean;
+  authorName: string;
+  productName: string;
+  productSlug: string;
+  createdAt: string;
+}
+
+export interface RecommendedProductItem extends ProductSummary {
+  variants?: ProductVariant[];
+}
+
+export interface AdminOverviewResponse {
+  range: "7d" | "30d";
+  kpis: {
+    totalOrders: number;
+    pendingOrders: number;
+    activeProducts: number;
+    activeCustomers: number;
+    pendingContacts: number;
+    openChats: number;
+    confirmedCodRevenue: number;
+    sandboxSimulatedRevenue: number;
+    sandboxSucceededAttempts: number;
+  };
+  dailySeries: Array<{
+    date: string;
+    confirmedRevenue: number;
+    sandboxVolume: number;
+    orderCount: number;
+  }>;
+  revenueNote: string;
+}
+
+export interface AdminOrderRow {
+  id: string;
+  orderCode: string;
+  userId: string | null;
+  customerName: string;
+  customerPhone: string;
+  paymentMethod: PaymentMethod;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  subtotal: number;
+  discountAmount: number;
+  shippingFee: number;
+  totalAmount: number;
+  couponCodeSnapshot: string | null;
+  itemCount: number;
+  createdAt: string;
+}
+
+export interface AdminProductRow {
+  id: string;
+  categoryId: string;
+  category: CategoryRef;
+  name: string;
+  slug: string;
+  sku: string;
+  brand: string;
+  shortDescription: string;
+  description: string;
+  thumbnailUrl: string;
+  price: number;
+  compareAtPrice: number | null;
+  hasVariants: boolean;
+  stockQuantity: number | null;
+  totalAvailableStock: number;
+  heldQuantity: number;
+  isFeatured: boolean;
+  isNew: boolean;
+  isActive: boolean;
+  variants: Array<{
+    id: string;
+    name: string;
+    sku: string;
+    colorHex: string | null;
+    imageUrl: string | null;
+    priceOverride: number | null;
+    stockQuantity: number;
+    heldQuantity: number;
+    isActive: boolean;
+  }>;
+}
+
+export interface AdminCategoryRow {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  productCount: number;
+}
+
+export interface AdminCouponRow {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  usageLimit: number;
+  usedCount: number;
+  perUserLimit: number;
+  isPublic: boolean;
+  memberOnly: boolean;
+  firstOrderOnly: boolean;
+  isActive: boolean;
+  startsAt: string;
+  expiresAt: string;
+}
+
+export interface AdminReviewRow {
+  id: string;
+  rating: number;
+  title: string | null;
+  comment: string;
+  isVerifiedPurchase: boolean;
+  isVisible: boolean;
+  authorName: string;
+  authorEmail: string;
+  productName: string;
+  productSlug: string;
+  createdAt: string;
+}
+
+export interface AdminCustomerRow {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  role: UserRole;
+  isActive: boolean;
+  orderCount: number;
+  createdAt: string;
+}
+
+export interface AdminContactRow {
+  id: string;
+  fullName: string;
+  contactInfo: string;
+  subject: string;
+  message: string;
+  status: "NEW" | "READ" | "PROCESSED";
+  readAt: string | null;
+  processedAt: string | null;
+  processedByAdminId: string | null;
+  createdAt: string;
+}
+
+export interface AdminAuditLogRow {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  changeSummary: Record<string, unknown>;
+  adminEmail: string;
+  adminName: string;
+  createdAt: string;
+}
+
+export type ConversationStatus = "WAITING_SUPPORT" | "OPEN" | "RESOLVED" | "CLOSED";
+export type ChatSenderType = "CUSTOMER" | "GUEST" | "ADMIN" | "SYSTEM" | "BOT";
+
+export interface ChatFAQItem {
+  id: string;
+  topicKey: string;
+  question: string;
+  answer: string;
+  suggestedRoute: string | null;
+  sortOrder: number;
+}
+
+export interface ChatMessageItem {
+  id: string;
+  conversationId: string;
+  senderType: ChatSenderType;
+  content: string;
+  clientMessageId: string;
+  createdAt: string;
+  localStatus?: "sending" | "sent" | "failed";
+}
+
+export interface ChatConversationSummary {
+  id: string;
+  conversationCode: string;
+  status: ConversationStatus;
+  subject: string;
+  lastMessageAt: string;
+  closedAt?: string | null;
+  lastMessagePreview?: string;
+  unreadCount?: number;
+  customerName?: string;
+  customerEmail?: string | null;
+  isGuest?: boolean;
+  userId?: string | null;
+  unreadAdminCount?: number;
+}
+
+export interface QuickReplyItem {
+  id: string;
+  title: string;
+  content: string;
+  isActive: boolean;
+  sortOrder: number;
 }
 
 export interface ApiErrorEnvelope {

@@ -2,8 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Quote } from "lucide-react";
+import { ArrowRight, CheckCircle2, Quote, Star } from "lucide-react";
 import { useSiteConfig } from "@/store/site-config-context";
+import type { ReviewHighlightItem } from "@/types/api";
 import { RevealSection } from "@/components/ui/RevealSection";
 
 const SAMPLE_VOICES = [
@@ -21,8 +22,13 @@ const SAMPLE_VOICES = [
   },
 ];
 
-export function CommunityVoicesSection() {
+export function CommunityVoicesSection({
+  highlights = [],
+}: {
+  highlights?: ReviewHighlightItem[];
+}) {
   const siteConfig = useSiteConfig();
+  const hasRealReviews = highlights.length > 0;
 
   return (
     <RevealSection
@@ -32,7 +38,7 @@ export function CommunityVoicesSection() {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left 7 Cols: Editorial Quotes + Mandatory Sample Disclosure */}
+          {/* Left 7 Cols: Verified Customer Reviews OR Mandatory Sample Disclosure */}
           <div className="lg:col-span-7 space-y-6">
             <div>
               <h2
@@ -41,34 +47,78 @@ export function CommunityVoicesSection() {
               >
                 Cảm nhận trải nghiệm sản phẩm
               </h2>
-              <p className="mt-2 inline-block rounded-md bg-[#F5D78E] text-[#362720] px-3 py-1 text-xs font-semibold">
-                [Đánh giá mẫu minh họa — Chưa có đánh giá thực tế từ khách hàng]
-              </p>
+              {hasRealReviews ? (
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#EAF5EE] text-[#1E6B47] px-3 py-1 text-xs font-semibold">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Đánh giá thực tế từ đơn hàng đã hoàn thành</span>
+                </p>
+              ) : (
+                <p className="mt-2 inline-block rounded-md bg-[#F5D78E] text-[#362720] px-3 py-1 text-xs font-semibold">
+                  [Đánh giá mẫu minh họa — Chưa có đánh giá thực tế từ khách hàng]
+                </p>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {SAMPLE_VOICES.map((item) => (
-                <figure
-                  key={item.author}
-                  className="rounded-xl border border-[#5F4B41]/70 bg-[#433129] p-5 sm:p-6 flex flex-col justify-between"
-                >
-                  <div>
-                    <Quote
-                      className="w-5 h-5 text-[#F5D78E] mb-3"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <blockquote className="text-sm sm:text-base text-[#FFF8EF] leading-relaxed">
-                      “{item.quote}”
-                    </blockquote>
-                  </div>
-                  <figcaption className="mt-5 pt-4 border-t border-[#5F4B41]/60">
-                    <p className="text-sm font-semibold text-[#F5D78E]">{item.author}</p>
-                    <p className="text-xs text-[#EBDCCB] mt-0.5">{item.productRef}</p>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
+            {hasRealReviews ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {highlights.slice(0, 2).map((item) => (
+                  <figure
+                    key={item.id}
+                    className="rounded-xl border border-[#5F4B41]/70 bg-[#433129] p-5 sm:p-6 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1 text-[#F5D78E] mb-3">
+                        {Array.from({ length: 5 }).map((_, idx) => (
+                          <Star
+                            key={idx}
+                            className={`w-4 h-4 ${
+                              idx < item.rating ? "fill-[#F5D78E]" : "opacity-30"
+                            }`}
+                            aria-hidden="true"
+                          />
+                        ))}
+                      </div>
+                      <blockquote className="text-sm sm:text-base text-[#FFF8EF] leading-relaxed line-clamp-4">
+                        “{item.comment}”
+                      </blockquote>
+                    </div>
+                    <figcaption className="mt-5 pt-4 border-t border-[#5F4B41]/60">
+                      <p className="text-sm font-semibold text-[#F5D78E]">{item.authorName}</p>
+                      <Link
+                        href={`/products/${item.productSlug}`}
+                        className="text-xs text-[#EBDCCB] hover:text-[#F5D78E] underline mt-0.5 inline-block"
+                      >
+                        {item.productName}
+                      </Link>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {SAMPLE_VOICES.map((item) => (
+                  <figure
+                    key={item.author}
+                    className="rounded-xl border border-[#5F4B41]/70 bg-[#433129] p-5 sm:p-6 flex flex-col justify-between"
+                  >
+                    <div>
+                      <Quote
+                        className="w-5 h-5 text-[#F5D78E] mb-3"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <blockquote className="text-sm sm:text-base text-[#FFF8EF] leading-relaxed">
+                        “{item.quote}”
+                      </blockquote>
+                    </div>
+                    <figcaption className="mt-5 pt-4 border-t border-[#5F4B41]/60">
+                      <p className="text-sm font-semibold text-[#F5D78E]">{item.author}</p>
+                      <p className="text-xs text-[#EBDCCB] mt-0.5">{item.productRef}</p>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right 5 Cols: Academic Transparency Card */}

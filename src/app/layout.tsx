@@ -6,10 +6,14 @@ import { fetchCategories, fetchSiteConfig } from "@/lib/api-client";
 import type { CategoryItem } from "@/types/api";
 import { SiteConfigProvider } from "@/store/site-config-context";
 import { CartProvider } from "@/store/cart-store";
+import { UiOverlayProvider } from "@/store/ui-overlay-context";
+import { WishlistProvider } from "@/store/wishlist-context";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Header } from "@/components/layout/Header";
 import { CartDrawer } from "@/components/layout/CartDrawer";
 import { Footer } from "@/components/layout/Footer";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin", "vietnamese"],
@@ -70,15 +74,22 @@ export default async function RootLayout({
         </a>
 
         <SiteConfigProvider config={siteConfig}>
-          <CartProvider>
-            <AnnouncementBar />
-            <Header categories={categories} />
-            <main id="main-content" className="flex-1">
-              {children}
-            </main>
-            <Footer />
-            <CartDrawer />
-          </CartProvider>
+          <AuthProvider>
+            <WishlistProvider>
+              <UiOverlayProvider>
+                <CartProvider>
+                  <AnnouncementBar />
+                  <Header categories={categories} />
+                  <main id="main-content" className="flex-1">
+                    {children}
+                  </main>
+                  <Footer />
+                  <CartDrawer />
+                  <ChatWidget />
+                </CartProvider>
+              </UiOverlayProvider>
+            </WishlistProvider>
+          </AuthProvider>
         </SiteConfigProvider>
       </body>
     </html>

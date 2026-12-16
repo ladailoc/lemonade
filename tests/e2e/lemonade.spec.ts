@@ -171,7 +171,7 @@ test.describe("LEMONADE E2E Functional, Commerce & Security Flows", () => {
 
     // /products shows seeded catalog with VND pricing and pagination
     await page.goto("/products", { waitUntil: "networkidle" });
-    await expect(page.locator("main")).toContainText("Hiển thị 12 / 15 sản phẩm");
+    await expect(page.locator("main")).toContainText("Hiển thị 12 / 28 sản phẩm");
     await expect(page.locator("main")).toContainText("299.000đ");
 
     // Category route /products/category/son-moi shows 5 products
@@ -500,7 +500,15 @@ test.describe("LEMONADE E2E Functional, Commerce & Security Flows", () => {
     );
 
     // TC43: Replaying simulator against already PAID order returns 409 ALREADY_PAID
+    const orderToken = await page.evaluate(
+      (code) => sessionStorage.getItem(`lemonade_order_token_${code}`) || "",
+      orderCode,
+    );
     const replayRes = await page.request.post("/api/sandbox/simulate", {
+      headers: {
+        Origin: new URL(page.url()).origin,
+        ...(orderToken ? { "X-Order-Token": orderToken } : {}),
+      },
       data: {
         orderCode,
         paymentCode: attempt4Code,
@@ -530,7 +538,7 @@ test.describe("LEMONADE E2E Functional, Commerce & Security Flows", () => {
 
     // Intercept ONLY cart/validate once to simulate stale client-known price before DB price check
     let interceptedOnce = false;
-    await page.route("**/api/cart/validate", async (route) => {
+    await page.route("**/cart/validate", async (route) => {
       if (!interceptedOnce) {
         interceptedOnce = true;
         const response = await route.fetch();

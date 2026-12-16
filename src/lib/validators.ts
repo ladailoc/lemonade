@@ -134,3 +134,127 @@ export function validatePriceRange(minRaw: string, maxRaw: string): string | nul
   }
   return null;
 }
+
+export const loginFormSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Vui lòng nhập email")
+    .max(160, "Email tối đa 160 ký tự")
+    .email("Địa chỉ email không đúng định dạng"),
+  password: z
+    .string()
+    .min(1, "Vui lòng nhập mật khẩu")
+    .max(100, "Mật khẩu tối đa 100 ký tự"),
+});
+
+export const registerFormSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Họ và tên phải có ít nhất 2 ký tự")
+      .max(100, "Họ và tên tối đa 100 ký tự"),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(1, "Vui lòng nhập email")
+      .max(160, "Email tối đa 160 ký tự")
+      .email("Địa chỉ email không đúng định dạng"),
+    phone: z
+      .string()
+      .trim()
+      .refine((val) => val === "" || isValidVietnamesePhone(val), {
+        message: "Số điện thoại Việt Nam không hợp lệ (VD: 0912345678)",
+      })
+      .transform((val) => (val === "" ? undefined : normalizeVietnamesePhone(val)))
+      .optional(),
+    password: z
+      .string()
+      .min(8, "Mật khẩu phải có ít nhất 8 ký tự")
+      .max(100, "Mật khẩu tối đa 100 ký tự"),
+    confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Xác nhận mật khẩu không khớp",
+    path: ["confirmPassword"],
+  });
+
+export function sanitizeInternalRedirect(
+  rawRedirect: string | null | undefined,
+  fallback = "/"
+): string {
+  if (!rawRedirect) return fallback;
+  const trimmed = rawRedirect.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+export const accountProfileSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Họ và tên phải có ít nhất 2 ký tự")
+    .max(100, "Họ và tên tối đa 100 ký tự"),
+  phone: z
+    .string()
+    .trim()
+    .refine((val) => val === "" || isValidVietnamesePhone(val), {
+      message: "Số điện thoại Việt Nam không hợp lệ (VD: 0912345678 hoặc +84 912 345 678)",
+    })
+    .transform((val) => (val === "" ? null : normalizeVietnamesePhone(val))),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, "Vui lòng nhập mật khẩu hiện tại")
+      .max(100, "Mật khẩu tối đa 100 ký tự"),
+    newPassword: z
+      .string()
+      .min(8, "Mật khẩu mới phải có ít nhất 8 ký tự")
+      .max(100, "Mật khẩu mới tối đa 100 ký tự"),
+    confirmNewPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu mới"),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: "Xác nhận mật khẩu mới không khớp",
+    path: ["confirmNewPassword"],
+  });
+
+export const userAddressSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .max(40, "Nhãn địa chỉ tối đa 40 ký tự")
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : "Nhà riêng")),
+  recipientName: z
+    .string()
+    .trim()
+    .min(2, "Tên người nhận phải có ít nhất 2 ký tự")
+    .max(100, "Tên người nhận tối đa 100 ký tự"),
+  recipientPhone: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập số điện thoại người nhận")
+    .refine(isValidVietnamesePhone, {
+      message: "Số điện thoại Việt Nam không hợp lệ (VD: 0912345678)",
+    })
+    .transform(normalizeVietnamesePhone),
+  province: z
+    .string()
+    .trim()
+    .min(2, "Vui lòng chọn hoặc nhập Tỉnh / Thành phố")
+    .max(100, "Tên Tỉnh / Thành phố tối đa 100 ký tự"),
+  addressDetail: z
+    .string()
+    .trim()
+    .min(5, "Địa chỉ chi tiết phải có ít nhất 5 ký tự")
+    .max(255, "Địa chỉ chi tiết tối đa 255 ký tự"),
+  isDefault: z.boolean().optional(),
+});

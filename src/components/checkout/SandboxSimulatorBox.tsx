@@ -3,14 +3,17 @@
 import React, { useEffect, useState } from "react";
 import { FlaskConical, RefreshCw } from "lucide-react";
 import { ApiError, simulateSandboxPayment } from "@/lib/api-client";
+import { getOrderToken } from "@/lib/order-token";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 
 interface SandboxSimulatorBoxProps {
   orderCode: string;
   paymentCode: string;
   expectedAmount: number;
+  orderToken?: string | null;
   disabled?: boolean;
   onSimulated: (outcome: "SUCCESS" | "FAIL" | "EXPIRE") => Promise<void>;
+  onError?: (error: unknown) => Promise<void> | void;
 }
 
 function makeTxId(): string {
@@ -22,8 +25,10 @@ export function SandboxSimulatorBox({
   orderCode,
   paymentCode,
   expectedAmount,
+  orderToken,
   disabled = false,
   onSimulated,
+  onError,
 }: SandboxSimulatorBoxProps) {
   const [transactionId, setTransactionId] = useState<string>(() => makeTxId());
   const [amountInput, setAmountInput] = useState<string>(String(expectedAmount));
@@ -63,14 +68,18 @@ export function SandboxSimulatorBox({
     setFeedback(null);
 
     try {
-      await simulateSandboxPayment({
-        orderCode,
-        paymentCode,
-        transactionId: transactionId.trim(),
-        amount: parsedAmount,
-        outcome,
-        failureReason: outcome === "FAIL" ? failureReason.trim() || undefined : undefined,
-      });
+      const resolvedToken = orderToken ?? getOrderToken(orderCode);
+      await simulateSandboxPayment(
+        {
+          orderCode,
+          paymentCode,
+          transactionId: transactionId.trim(),
+          amount: parsedAmount,
+          outcome,
+          failureReason: outcome === "FAIL" ? failureReason.trim() || undefined : undefined,
+        },
+        resolvedToken
+      );
 
       setFeedback({
         tone: outcome === "SUCCESS" ? "success" : "warning",
@@ -88,7 +97,12 @@ export function SandboxSimulatorBox({
           ? err.message
           : "Không thể thực hiện mô phỏng thanh toán Sandbox.";
       setFeedback({ tone: "error", text: msg });
-      await onSimulated(outcome).catch(() => {});
+      if (onError) {
+        await Promise.resolve(onError(err)).catch(() => {});
+      } else {
+        // BUG-001 guard: NEVER call onSimulated("SUCCESS") when simulation failed
+        await onSimulated("FAIL").catch(() => {});
+      }
     } finally {
       setLoadingOutcome(null);
     }

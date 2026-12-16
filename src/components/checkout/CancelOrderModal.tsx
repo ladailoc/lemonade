@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { AlertCircle, X } from "lucide-react";
+import { useUiOverlay } from "@/store/ui-overlay-context";
 
 interface CancelOrderModalProps {
   open: boolean;
@@ -18,7 +19,13 @@ export function CancelOrderModal({
   onConfirm,
   onClose,
 }: CancelOrderModalProps) {
+  const { setOverlayOpen } = useUiOverlay();
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    setOverlayOpen("cancel-order-modal", open);
+    return () => setOverlayOpen("cancel-order-modal", false);
+  }, [open, setOverlayOpen]);
 
   useEffect(() => {
     if (!open) return;

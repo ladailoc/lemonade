@@ -28,13 +28,14 @@ import {
 } from "@/lib/order-history";
 import { getOrderToken, setOrderToken } from "@/lib/order-token";
 import { trackByOrderCodeSchema, trackByPhoneSchema } from "@/lib/validators";
-import type { TrackOrderSummary } from "@/types/api";
+import type { OrderStatusHistoryItem, TrackOrderSummary } from "@/types/api";
 import { ColdStartNotice, StatusBanner } from "@/components/ui/StatusBanner";
 import {
   OrderStatusBadge,
   PAYMENT_METHOD_LABEL,
   PaymentStatusBadge,
 } from "@/components/checkout/OrderStatusBadges";
+import { OrderTimeline } from "@/components/checkout/OrderTimeline";
 
 type LookupTab = "code" | "phone";
 
@@ -62,6 +63,7 @@ export function TrackOrderClient() {
   const [codeFieldErrors, setCodeFieldErrors] = useState<Record<string, string>>({});
   const [codeResult, setCodeResult] = useState<{
     summary: TrackOrderSummary;
+    statusHistory: OrderStatusHistoryItem[];
     hasToken: boolean;
   } | null>(null);
 
@@ -147,6 +149,7 @@ export function TrackOrderClient() {
       setHistory(syncSummaryToHistory(res.orderSummary));
       setCodeResult({
         summary: res.orderSummary,
+        statusHistory: res.statusHistory ?? [],
         hasToken: Boolean(
           res.orderAccessToken || getOrderToken(res.orderSummary.orderCode)
         ),
@@ -501,6 +504,13 @@ export function TrackOrderClient() {
                 Bạn đang tra cứu nhanh chỉ bằng mã đơn. Khi mở chi tiết hoặc thanh toán, hệ thống sẽ yêu cầu nhập số điện thoại đặt hàng để bảo vệ thông tin cá nhân.
               </p>
             ) : null}
+
+            <OrderTimeline
+              orderStatus={codeResult.summary.orderStatus}
+              paymentStatus={codeResult.summary.paymentStatus}
+              paymentMethod={codeResult.summary.paymentMethod}
+              statusHistory={codeResult.statusHistory}
+            />
 
             <div className="pt-4 border-t border-[#E8D9C8] flex flex-wrap gap-3">
               {codeResult.summary.orderStatus === "PENDING_PAYMENT" ? (

@@ -3,20 +3,27 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
+import { Check, Heart, Minus, Plus, ShoppingBag, Zap } from "lucide-react";
 import type { ProductDetailResponse, ProductVariant } from "@/types/api";
 import { formatVnd } from "@/lib/formatters";
 import { useCart } from "@/store/cart-store";
+import { useWishlist } from "@/store/wishlist-context";
 import { MAX_LINE_QUANTITY, setBuyNowItem } from "@/store/buy-now-store";
+import { recordRecentlyViewed } from "@/lib/recently-viewed";
 import { EditorialImage } from "@/components/ui/EditorialImage";
 import { ProductCard } from "@/components/products/ProductCard";
+import { ProductReviewsSection } from "@/components/products/ProductReviewsSection";
+import { RecentlyViewedStrip } from "@/components/products/RecentlyViewedStrip";
+import { RecommendedTogetherSection } from "@/components/products/RecommendedTogetherSection";
 
 type DetailTab = "description" | "ingredients" | "usage";
 
 export function ProductDetailClient({ data }: { data: ProductDetailResponse }) {
   const router = useRouter();
   const { addItem, isDrawerOpen } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const { product, images, variants, relatedProducts } = data;
+  const wishlisted = isWishlisted(product.id);
 
   const galleryImages = useMemo(() => {
     const list: Array<{ url: string; alt: string }> = [];
@@ -79,6 +86,10 @@ export function ProductDetailClient({ data }: { data: ProductDetailResponse }) {
       ? selectedVariant.stockQuantity <= 0
       : computedTotalStock <= 0
     : activeStock <= 0;
+
+  useEffect(() => {
+    recordRecentlyViewed({ id: product.id, slug: product.slug });
+  }, [product.id, product.slug]);
 
   useEffect(() => {
     if (quantity > maxSelectableQty) {
@@ -233,9 +244,37 @@ export function ProductDetailClient({ data }: { data: ProductDetailResponse }) {
               >
                 {product.category.name}
               </Link>
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#362720] mt-1.5 leading-tight">
-                {product.name}
-              </h1>
+              <div className="flex items-start justify-between gap-3 mt-1.5">
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-[#362720] leading-tight">
+                  {product.name}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void toggleWishlist(product.id);
+                  }}
+                  aria-pressed={wishlisted}
+                  aria-label={
+                    wishlisted
+                      ? `Bỏ ${product.name} khỏi danh sách yêu thích`
+                      : `Thêm ${product.name} vào danh sách yêu thích`
+                  }
+                  className={`min-w-[44px] min-h-[44px] px-3 rounded-full border inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+                    wishlisted
+                      ? "bg-[#F5D78E] border-[#C98064] text-[#9A5138]"
+                      : "bg-[#FFFFFF] border-[#D8C3AE] text-[#362720] hover:bg-[#FAF1E4]"
+                  }`}
+                >
+                  <Heart
+                    className={`w-5 h-5 ${wishlisted ? "fill-[#9A5138] text-[#9A5138]" : ""}`}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline text-xs font-semibold">
+                    {wishlisted ? "Đã thích" : "Yêu thích"}
+                  </span>
+                </button>
+              </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs sm:text-sm text-[#5F4B41]">
                 <span className="break-anywhere">
@@ -500,6 +539,20 @@ export function ProductDetailClient({ data }: { data: ProductDetailResponse }) {
           </div>
         </section>
 
+        {/* Recommended Complementary Products */}
+        {data.recommendedTogether && data.recommendedTogether.length > 0 ? (
+          <RecommendedTogetherSection
+            title="Hoàn thiện bộ trang điểm của bạn"
+            initialProducts={data.recommendedTogether}
+          />
+        ) : null}
+
+        {/* Verified Purchase Product Reviews */}
+        <ProductReviewsSection
+          productSlug={product.slug}
+          initialSummary={data.reviewSummary}
+        />
+
         {/* Related Products */}
         {relatedProducts.length > 0 ? (
           <section aria-labelledby="related-heading" className="mt-14 pt-10 border-t border-[#E8D9C8]">
@@ -516,6 +569,8 @@ export function ProductDetailClient({ data }: { data: ProductDetailResponse }) {
             </div>
           </section>
         ) : null}
+
+        <RecentlyViewedStrip excludeProductId={product.id} />
       </div>
 
       {/* Mobile Sticky Add-to-Cart Bar (<768px) */}

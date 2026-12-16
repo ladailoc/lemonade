@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { formatVnd } from "@/lib/formatters";
 import type { PricingSummary } from "@/types/api";
+import { useUiOverlay } from "@/store/ui-overlay-context";
 
 interface PriceChangeModalProps {
   open: boolean;
@@ -22,7 +23,13 @@ export function PriceChangeModal({
   onConfirmNewPrice,
   onBackToCart,
 }: PriceChangeModalProps) {
+  const { setOverlayOpen } = useUiOverlay();
   const confirmBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    setOverlayOpen("price-change-modal", open);
+    return () => setOverlayOpen("price-change-modal", false);
+  }, [open, setOverlayOpen]);
 
   useEffect(() => {
     if (!open) return;

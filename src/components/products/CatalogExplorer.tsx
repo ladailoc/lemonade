@@ -205,11 +205,14 @@ export function CatalogExplorer({
     const radioName = isSidebar ? "category-filter" : "drawer-category-filter";
 
     return (
-      <form onSubmit={applyFilters} className="flex flex-col min-h-0 flex-1">
+      <form
+        onSubmit={applyFilters}
+        className={isSidebar ? "space-y-4" : "flex flex-col min-h-0 flex-1"}
+      >
         <div
           className={
             isSidebar
-              ? "flex-1 min-h-0 overflow-y-auto space-y-3.5 pr-0.5"
+              ? "space-y-4"
               : "flex-1 min-h-0 overflow-y-auto p-5 space-y-5"
           }
         >
@@ -233,7 +236,7 @@ export function CatalogExplorer({
                     name={radioName}
                     checked={selectedCategory === ""}
                     onChange={() => setSelectedCategory("")}
-                    className="accent-[#362720] w-4 h-4"
+                    className="accent-[#362720] w-4 h-4 shrink-0"
                   />
                   <span>Tất cả danh mục</span>
                 </label>
@@ -244,17 +247,17 @@ export function CatalogExplorer({
                       isSidebar ? "min-h-[30px]" : "min-h-[36px]"
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-2.5 min-w-0">
                       <input
                         type="radio"
                         name={radioName}
                         checked={selectedCategory === cat.slug}
                         onChange={() => setSelectedCategory(cat.slug)}
-                        className="accent-[#362720] w-4 h-4"
+                        className="accent-[#362720] w-4 h-4 shrink-0"
                       />
                       <span>{cat.name}</span>
                     </span>
-                    <span className="text-xs text-[#5F4B41] tabular-nums">
+                    <span className="text-xs text-[#5F4B41] tabular-nums shrink-0">
                       ({cat.activeProductCount})
                     </span>
                   </label>
@@ -359,7 +362,7 @@ export function CatalogExplorer({
                 type="checkbox"
                 checked={inStockOnly}
                 onChange={(e) => setInStockOnly(e.target.checked)}
-                className="accent-[#362720] w-4 h-4 rounded"
+                className="accent-[#362720] w-4 h-4 rounded shrink-0"
               />
               <span>Chỉ hiện sản phẩm còn hàng</span>
             </label>
@@ -486,7 +489,7 @@ export function CatalogExplorer({
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Desktop Sidebar (>=1024px) */}
           <aside className="hidden lg:block lg:col-span-3">
-            <div className="rounded-xl bg-[#FAF1E4] border border-[#E8D9C8] p-4 sticky top-20 flex flex-col max-h-[calc(100vh-6rem)]">
+            <div className="rounded-xl bg-[#FAF1E4] border border-[#E8D9C8] p-4 sticky top-20">
               <h2 className="font-sans text-base font-semibold text-[#362720] mb-3 shrink-0">
                 Bộ lọc sản phẩm
               </h2>
